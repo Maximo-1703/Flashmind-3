@@ -18,17 +18,33 @@ const db = firebase.firestore(); // Base de datos lista para el de Ranking e IA
 
 // 3. NAVEGACIÓN (Cambio entre Inicio e IA)
 function showSection(id) {
-    const home = document.getElementById('home-view');
-    const ia = document.getElementById('ia-view');
-    
-    if (id === 'inicio' || id === 'home') {
-        home.style.display = 'grid';
-        ia.style.display = 'none';
-    } else if (id === 'ia') {
-        home.style.display = 'none';
-        ia.style.display = 'flex';
+    const todasLasVistas = ['home-view', 'ia-view', 'clases-view', 'grupos-view'];
+    todasLasVistas.forEach(vista => {
+        const elemento = document.getElementById(vista);
+        if (elemento) elemento.style.display = 'none';
+    });
+if (id === 'ia') {
+        window.location.href = 'ia.html';
+        return; // Cortamos la función aquí
+    }
+let vistaId = '';
+    if (id === 'inicio' || id === 'home') vistaId = 'home-view';
+    else if (id === 'clases') vistaId = 'clases-view';
+    else if (id === 'grupos') vistaId = 'grupos-view';
+    else vistaId = id + '-view';
+
+    const vistaActiva = document.getElementById(vistaId);
+    if (vistaActiva) vistaActiva.style.display = 'flex';
+}
+function handleNavClick(event, sectionId, groupId) {
+showSection(sectionId);
+const subgroup = document.getElementById(groupId);
+    if (subgroup) {
+        const isVisible = subgroup.style.display === 'flex';
+        subgroup.style.display = isVisible ? 'none' : 'flex';
     }
 }
+
 
 // 4. LÓGICA DEL MODAL (Cerrar con X o clic fuera)
 function toggleModal(show) {
@@ -134,4 +150,42 @@ auth.onAuthStateChanged((user) => {
     } else {
         console.log("No hay usuario");
     }
-});
+});function subirArchivo() {
+    const inputArchivo = document.getElementById('inputArchivo');
+    const archivo = inputArchivo ? inputArchivo.files[0] : null;
+    const claseElemento = document.getElementById('claseSeleccionada');
+    const clase = claseElemento ? claseElemento.value : 'general';
+
+    if (!archivo) return;
+
+    if (archivo.size > 5 * 1024 * 1024) {
+        alert('El archivo es demasiado grande. El límite es 5MB.');
+        inputArchivo.value = '';
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const base64 = e.target.result; 
+
+        db.collection('archivos').add({
+            nombre: archivo.name,
+            base64: base64,
+            clase: clase,
+            tipo: archivo.type,
+            tamaño: archivo.size,
+            fecha: new Date(),
+            usuario: auth.currentUser ? auth.currentUser.uid : 'anonimo'
+        })
+        .then(() => {
+            inputArchivo.value = '';
+            alert('✅ Archivo subido correctamente');
+            // Aquí puedes llamar a cargarArchivosDeClase(clase) después
+        })
+        .catch((err) => {
+            alert('Error al guardar el archivo: ' + err.message);
+        });
+    };
+
+    reader.readAsDataURL(archivo);
+}

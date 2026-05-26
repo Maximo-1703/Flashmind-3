@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tutor IA - Chat</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:        #0a0a0f;
+      --surface:   #12121a;
+      --border:    #1e1e2e;
+      --accent:    #4f8eff;
+      --accent2:   #a78bfa;
+      --text:      #e2e2f0;
+      --muted:     #6b6b8a;
+      --user-bg:   #1a1a2e;
+      --ai-bg:     #111118;
+      --danger:    #ff5f7e;
+      --success:   #34d399;
+      --radius:    14px;
+      --font-mono: 'Space Mono', monospace;
+      --font-sans: 'DM Sans', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background:
+        radial-gradient(circle at 20% 10%, rgba(79, 142, 255, 0.22), transparent 32%),
+        radial-gradient(circle at 85% 15%, rgba(167, 139, 250, 0.18), transparent 30%),
+        radial-gradient(circle at 50% 100%, rgba(52, 211, 153, 0.08), transparent 34%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 18px;
+      border: 1px solid rgba(255,255,255,.04);
+      border-radius: 28px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── Noise overlay ─── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ─── Header ─── */
+    header {
+      width: calc(100% - 32px); max-width: 900px;
+      margin-top: 22px;
+      padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: relative; z-index: 1;
+      background: rgba(18, 18, 26, 0.72);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 22px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 18px 60px rgba(0,0,0,.28);
+    }
+
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      color: inherit;
+      text-decoration: none;
+      transition: transform .18s ease, opacity .18s ease;
+    }
+    .logo:hover { transform: translateY(-1px); opacity: .92; }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: grid; place-items: center;
+      font-size: 18px;
+      box-shadow: 0 10px 25px rgba(79,142,255,.32);
+    }
+    .logo-text {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      color: var(--text);
+    }
+    .logo-text span { color: var(--accent); }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background .3s;
+    }
+    .status-dot.connected { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .status-dot.error     { background: var(--danger);  box-shadow: 0 0 8px var(--danger);  }
+
+    .header-actions { display: flex; align-items: center; gap: 14px; }
+
+    .home-btn {
+      color: var(--text);
+      text-decoration: none;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: .03em;
+      padding: 10px 14px;
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 999px;
+      background: rgba(255,255,255,.04);
+      transition: transform .18s ease, background .18s ease, border-color .18s ease;
+    }
+    .home-btn:hover {
+      transform: translateY(-1px);
+      background: rgba(79,142,255,.14);
+      border-color: rgba(79,142,255,.38);
+    }
+
+    /* ─── Chat window ─── */
+    .chat-wrapper {
+      width: calc(100% - 32px); max-width: 900px;
+      flex: 1;
+      padding: 22px 0 18px;
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column;
+    }
+
+    #chat-box {
+      flex: 1;
+      min-height: 420px;
+      max-height: 62vh;
+      overflow-y: auto;
+      display: flex; flex-direction: column;
+      gap: 16px;
+      padding: 24px;
+      background: rgba(18,18,26,.58);
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: 24px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.03), 0 24px 70px rgba(0,0,0,.20);
+      backdrop-filter: blur(12px);
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+    #chat-box::-webkit-scrollbar { width: 4px; }
+    #chat-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* ─── Messages ─── */
+    .msg {
+      display: flex; gap: 10px;
+      animation: fadeUp .3s ease both;
+    }
+    @keyframes fadeUp {
+      from { opacity:0; transform: translateY(10px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+
+    .msg.user  { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 32px; height: 32px; flex-shrink: 0;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 14px;
+      border: 1px solid rgba(255,255,255,.08);
+      box-shadow: 0 12px 25px rgba(0,0,0,.16);
+    }
+    .msg.user .avatar  { background: linear-gradient(135deg,#1e2a4a,#2a1e4a); }
+    .msg.ai   .avatar  { background: linear-gradient(135deg,var(--accent),var(--accent2)); }
+
+    .bubble {
+      max-width: 72%;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      font-size: 14.5px;
+      line-height: 1.65;
+      border: 1px solid rgba(255,255,255,.08);
+      box-shadow: 0 12px 25px rgba(0,0,0,.18);
+    }
+    .msg.user .bubble {
+      background: linear-gradient(135deg, rgba(79,142,255,.22), rgba(167,139,250,.16));
+      border-bottom-right-radius: 4px;
+    }
+    .msg.ai .bubble {
+      background: rgba(17,17,24,.82);
+      border-bottom-left-radius: 4px;
+    }
+
+    /* ─── Typing indicator ─── */
+    .typing { display: flex; gap: 5px; align-items: center; padding: 4px 0; }
+    .typing span {
+      width: 7px; height: 7px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: bounce .9s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: .15s; }
+    .typing span:nth-child(3) { animation-delay: .3s;  }
+    @keyframes bounce {
+      0%,60%,100% { transform: translateY(0);   opacity:.5; }
+      30%          { transform: translateY(-6px); opacity:1;  }
+    }
+
+    /* ─── Input row ─── */
+    .input-row {
+      display: flex; gap: 10px;
+      margin-top: 16px;
+      background: rgba(18,18,26,.82);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: calc(var(--radius) + 4px);
+      padding: 10px 10px 10px 18px;
+      transition: border-color .2s, box-shadow .2s, background .2s;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 50px rgba(0,0,0,.24);
+    }
+    .input-row:focus-within { border-color: rgba(79,142,255,.62); box-shadow: 0 18px 55px rgba(79,142,255,.10); }
+
+    #user-input {
+      flex: 1;
+      background: transparent;
+      border: none; outline: none;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      resize: none;
+      max-height: 120px;
+      line-height: 1.5;
+    }
+    #user-input::placeholder { color: var(--muted); }
+
+    .btn-send {
+      align-self: flex-end;
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none; border-radius: 10px;
+      cursor: pointer; color: #fff; font-size: 18px;
+      display: grid; place-items: center;
+      transition: opacity .2s, transform .1s;
+      flex-shrink: 0;
+    }
+    .btn-send:hover  { opacity: .85; }
+    .btn-send:active { transform: scale(.93); }
+    .btn-send:disabled { opacity: .35; cursor: not-allowed; }
+
+    /* ─── Footer note ─── */
+    footer {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      padding: 8px 24px 22px;
+      font-family: var(--font-mono);
+      letter-spacing: 0.02em;
+      position: relative; z-index: 1;
+    }
+
+    /* ─── Toast ─── */
+    #toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 20px;
+      border-radius: 40px;
+      font-size: 13px;
+      opacity: 0; pointer-events: none;
+      transition: opacity .25s;
+      z-index: 99;
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; }
+    #toast.err  { border-color: var(--danger); color: var(--danger); }
+    #toast.ok   { border-color: var(--success); color: var(--success); }
+
+    /* ─── Scrollbar global ─── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    @media (max-width: 640px) {
+      header { width: calc(100% - 20px); margin-top: 10px; padding: 12px; }
+      .home-btn { font-size: 0; padding: 10px 12px; }
+      .home-btn::after { content: 'Inicio'; font-size: 12px; }
+      .chat-wrapper { width: calc(100% - 20px); padding-top: 12px; }
+      #chat-box { min-height: 430px; max-height: 66vh; padding: 16px; }
+      .bubble { max-width: 84%; }
+    }
+  </style>
+  <!-- Firebase para cargar archivos de clases -->
+  <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+<!-- ─── Header ─── -->
+<header>
+  <a class="logo" href="index.html" title="Volver a la página principal">
+    <div class="logo-icon">✦</div>
+    <span class="logo-text">tutor<span>.</span>ia</span>
+  </a>
+  <div class="header-actions">
+    <a class="home-btn" href="index.html">← Volver a página principal</a>
+    <div class="status-dot" id="status-dot" title="Flashmind IA conectada"></div>
+  </div>
+</header>
+
+<!-- ─── Contexto de clases ─── -->
+<div id="context-bar" style="
+  width: calc(100% - 32px); max-width: 900px;
+  margin: 10px auto 0;
+  padding: 10px 16px;
+  background: rgba(79,142,255,0.08);
+  border: 1px solid rgba(79,142,255,0.25);
+  border-radius: 14px;
+  font-size: 13px;
+  color: #a0aec0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+">
+  <span style="font-size:16px;">📚</span>
+  <span id="context-status">Cargando archivos de tus clases...</span>
+  <select id="clase-filtro" onchange="cargarContextoClase(this.value)" style="
+    margin-left: auto;
+    background: rgba(18,18,26,0.9);
+    color: #e2e2f0;
+    border: 1px solid rgba(79,142,255,0.3);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  ">
+    <option value="matematicas">📐 Matemáticas</option>
+    <option value="fisica">⚛️ Física</option>
+  </select>
+</div>
+
+<!-- ─── Chat ─── -->
+<div class="chat-wrapper">
+  <div id="chat-box">
+    <!-- Mensaje de bienvenida -->
+    <div class="msg ai">
+      <div class="avatar">✦</div>
+      <div class="bubble">
+        ¡Hola! Soy tu <strong>Tutor IA</strong>. Puedo ayudarte a entender tareas, estudiar, resumir, resolver ejercicios paso a paso y mejorar trabajos. ¡Escribe tu primera pregunta para comenzar!
+      </div>
+    </div>
+  </div>
+
+  <div class="input-row">
+    <textarea id="user-input" rows="1" placeholder="Escribe un mensaje…"></textarea>
+    <button class="btn-send" id="btn-send" disabled title="Enviar (Enter)">
+      &#9654;
+    </button>
+  </div>
+</div>
+
+<footer>tutor IA &nbsp;·&nbsp; powered by Gemini API · versión estática</footer>
+
+<div id="toast"></div>
+
+<script>
+// ─── Firebase ───
+const firebaseConfig = {
+  apiKey: "AIzaSyBtpuf3DRb8mRx_gx79qOYb6AX40aJvkkc",
+  authDomain: "flashmind-8c964.firebaseapp.com",
+  projectId: "flashmind-8c964",
+  storageBucket: "flashmind-8c964.firebasestorage.app",
+  messagingSenderId: "354760717460",
+  appId: "1:354760717460:web:985452a2df91b989cfb081"
+};
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ─── Contexto de archivos ───
+let contextoCargado = "";
+
+async function cargarContextoClase(clase) {
+  const statusEl = document.getElementById("context-status");
+  statusEl.textContent = "Cargando archivos...";
+  contextoCargado = "";
+
+  try {
+    const snapshot = await db.collection("archivos").where("clase", "==", clase).get();
+
+    if (snapshot.empty) {
+      statusEl.textContent = "Sin archivos en esta clase. Sube archivos en 'Explora tus clases'.";
+      return;
+    }
+
+    const nombresArchivos = [];
+
+    for (const doc of snapshot.docs) {
+      const data = doc.data();
+      nombresArchivos.push(data.nombre);
+
+      // Extraer texto del Base64
+      try {
+        const base64 = data.base64;
+        const tipo = data.tipo || "";
+
+        if (tipo === "application/pdf") {
+          // Extraer texto de PDF usando pdf.js
+          const textoExtraido = await extraerTextoPDF(base64);
+          if (textoExtraido) {
+            contextoCargado += `
+
+=== ARCHIVO: ${data.nombre} ===
+${textoExtraido}`;
+          }
+        } else if (tipo.startsWith("text/") || tipo.includes("plain")) {
+          // Archivo de texto plano
+          const texto = atob(base64.split(",")[1]);
+          contextoCargado += `
+
+=== ARCHIVO: ${data.nombre} ===
+${texto}`;
+        }
+        // Imágenes y otros tipos no extractables se mencionan pero no se leen
+        else {
+          contextoCargado += `
+
+=== ARCHIVO: ${data.nombre} ===
+[Archivo de tipo ${tipo} — no se puede leer el texto directamente]`;
+        }
+      } catch (e) {
+        console.warn("No se pudo extraer texto de:", data.nombre, e);
+      }
+    }
+
+    const n = nombresArchivos.length;
+    const resumen = nombresArchivos.map(n => n.length > 30 ? n.slice(0,28)+"…" : n).join(", ");
+    statusEl.textContent = `✅ ${n} archivo${n > 1 ? "s" : ""} listo${n > 1 ? "s" : ""}: ${resumen}`;
+    // Asegurarse de que el botón de envío esté activo
+    const btn = document.getElementById("btn-send");
+    if (btn && !btn.disabled) btn.disabled = false;
+
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = "Error al cargar archivos. Verifica la conexión.";
+  }
+}
+
+// Extraer texto de un PDF base64 usando pdf.js (CDN)
+async function extraerTextoPDF(base64) {
+  // Cargar pdf.js si no está cargado
+  if (!window.pdfjsLib) {
+    await cargarScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+
+  const pdfData = atob(base64.split(",")[1]);
+  const pdfBytes = new Uint8Array(pdfData.length);
+  for (let i = 0; i < pdfData.length; i++) pdfBytes[i] = pdfData.charCodeAt(i);
+
+  const pdf = await window.pdfjsLib.getDocument({ data: pdfBytes }).promise;
+  let texto = "";
+  const maxPaginas = Math.min(pdf.numPages, 30); // limitar a 30 páginas
+
+  for (let p = 1; p <= maxPaginas; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    const pageText = content.items.map(i => i.str).join(" ");
+    texto += `[Página ${p}] ${pageText}
+`;
+  }
+
+  return texto.trim();
+}
+
+function cargarScript(src) {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+// ─── Chat ───
+const chatBox = document.getElementById("chat-box");
+const userInput = document.getElementById("user-input");
+const btnSend = document.getElementById("btn-send");
+const statusDot = document.getElementById("status-dot");
+const toast = document.getElementById("toast");
+
+document.querySelector(".api-bar")?.remove();
+
+const API_KEYS = [
+  "AIzaSyBQtTO1PQMHbHdtB-1eOreq5_5f3gAc1y4",
+  "AIzaSyBWcq4BW6MQv6oxZZ6GQMnkejMht77Fwro",
+  "AIzaSyBQ1vMqRLFXoEKRhCVgfCGRqaEHlKkRvIU",
+  "AIzaSyCmXgCDWxAgGJ79DFpr4cgYZZrtHaLjVLo",
+  "AIzaSyD5ja0oD5hERPKXBVY9NRh3DMlbUoQUCZQ",
+  "AIzaSyB1OgR_E0s2wu4e24Cc3C9As_T46M4gVrs",
+  "AIzaSyBo8FX0_I4FNatLRw-7_Bz43Sd_p2EFrOk",
+  "AIzaSyC06ZZDvynezaNQZH91pTC7vh_UUFi9XJA",
+  "AIzaSyBQLloWwxam5fuEdIDL9RP27xY0E-CIYdc",
+  "AIzaSyAPMK3CpHUkYLvnn_GnjSpX7mo24tSAJtI"
+];
+
+const GEMINI_MODEL = "gemini-3-flash-preview";
+
+let history = [];
+let isLoading = false;
+
+function init() {
+  setConnected(true);
+  btnSend.disabled = false;
+  userInput.focus();
+  // Cargar archivos en paralelo, sin bloquear el chat
+  const claseInicial = document.getElementById("clase-filtro").value;
+  cargarContextoClase(claseInicial).catch(err => {
+    console.warn("No se pudieron cargar archivos:", err);
+    const statusEl = document.getElementById("context-status");
+    if (statusEl) statusEl.textContent = "No se pudieron cargar archivos. El chat sigue disponible.";
+  });
+}
+
+function setConnected(ok) {
+  statusDot.className = "status-dot " + (ok ? "connected" : "error");
+  statusDot.title = ok ? "Flashmind IA conectada" : "Flashmind IA sin conexión";
+}
+
+userInput.addEventListener("input", () => {
+  userInput.style.height = "auto";
+  userInput.style.height = Math.min(userInput.scrollHeight, 120) + "px";
+});
+
+userInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+btnSend.addEventListener("click", sendMessage);
+
+async function sendMessage() {
+  const text = userInput.value.trim();
+  if (!text || isLoading) return;
+
+  appendMessage("user", text);
+  history.push({ role: "user", parts: [{ text }] });
+
+  userInput.value = "";
+  userInput.style.height = "auto";
+
+  isLoading = true;
+  btnSend.disabled = true;
+
+  const typingEl = appendTyping();
+
+  try {
+    const reply = await callFlashmindIA(history);
+    typingEl.remove();
+    appendMessage("ai", reply);
+    history.push({ role: "model", parts: [{ text: reply }] });
+    setConnected(true);
+  } catch (err) {
+    typingEl.remove();
+    appendMessage("ai", "⚠️ La IA está ocupada ahora mismo. Intenta nuevamente en unos minutos.");
+    setConnected(false);
+  } finally {
+    isLoading = false;
+    btnSend.disabled = false;
+    userInput.focus();
+  }
+}
+
+async function callFlashmindIA(conversationHistory) {
+  let lastError = "";
+
+  for (let i = 0; i < API_KEYS.length; i++) {
+    const apiKey = API_KEYS[i];
+
+    if (!apiKey || apiKey.includes("PEGA_AQUI")) continue;
+
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            system_instruction: {
+              parts: [{
+                text: `Eres Flashmind IA, un tutor académico amable. Responde siempre en español claro, ayuda paso a paso y explica bien.${contextoCargado ? "\n\nTienes acceso a los siguientes archivos del estudiante. Úsalos para responder sus preguntas:\n" + contextoCargado.slice(0, 8000) + (contextoCargado.length > 8000 ? "\n[... contenido truncado ...]" : "") : ""}`
+              }]
+            },
+            contents: conversationHistory,
+            generationConfig: {
+              temperature: 0.7,
+              maxOutputTokens: 2048
+            }
+          })
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        lastError = data?.error?.message || `API ${i + 1} falló`;
+        console.warn(`API ${i + 1} falló:`, lastError);
+        continue;
+      }
+
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+      if (text) return text;
+
+    } catch (error) {
+      lastError = error.message;
+      console.warn(`API ${i + 1} falló:`, lastError);
+      continue;
+    }
+  }
+
+  throw new Error(lastError || "Todas las API fallaron.");
+}
+
+function markdownToHtml(text) {
+  // Escape HTML first to avoid XSS
+  let t = text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+  // Math blocks: $$...$$ → styled span
+  t = t.replace(/\$\$([\s\S]+?)\$\$/g, (_, math) =>
+    `<span style="font-family:monospace;background:rgba(79,142,255,0.12);padding:2px 6px;border-radius:4px;color:#a78bfa;">${math.trim()}</span>`
+  );
+
+  // Inline math: $...$ → styled span
+  t = t.replace(/\$([^$\n]+?)\$/g, (_, math) =>
+    `<span style="font-family:monospace;background:rgba(79,142,255,0.12);padding:1px 5px;border-radius:4px;color:#a78bfa;">${math}</span>`
+  );
+
+  // Headers: ### → <h4>, ## → <h3>, # → <h2>
+  t = t.replace(/^### (.+)$/gm, '<h4 style="margin:10px 0 4px;color:#e2e2f0;font-size:1em;">$1</h4>');
+  t = t.replace(/^## (.+)$/gm,  '<h3 style="margin:12px 0 4px;color:#e2e2f0;font-size:1.1em;">$1</h3>');
+  t = t.replace(/^# (.+)$/gm,   '<h2 style="margin:14px 0 6px;color:#e2e2f0;font-size:1.2em;">$1</h2>');
+
+  // Bold + italic: ***text***
+  t = t.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+  // Bold: **text**
+  t = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  // Italic: *text*
+  t = t.replace(/\*([^*\n]+?)\*/g, '<em>$1</em>');
+
+  // Horizontal rule: ---
+  t = t.replace(/^---+$/gm, '<hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:8px 0;">');
+
+  // Bullet lists: lines starting with * or -
+  t = t.replace(/^[\*\-] (.+)$/gm, '<li style="margin:3px 0;">$1</li>');
+  t = t.replace(/(<li[^>]*>.*<\/li>\n?)+/g, match =>
+    `<ul style="padding-left:18px;margin:6px 0;">${match}</ul>`
+  );
+
+  // Numbered lists
+  t = t.replace(/^\d+\. (.+)$/gm, '<li style="margin:3px 0;">$1</li>');
+
+  // Code blocks: ```...```
+  t = t.replace(/```[\w]*\n?([\s\S]+?)```/g,
+    '<pre style="background:rgba(0,0,0,0.3);padding:10px;border-radius:8px;overflow-x:auto;font-size:0.85em;margin:6px 0;"><code>$1</code></pre>'
+  );
+
+  // Inline code: `code`
+  t = t.replace(/`([^`]+)`/g,
+    '<code style="background:rgba(0,0,0,0.3);padding:1px 5px;border-radius:4px;font-size:0.9em;">$1</code>'
+  );
+
+  // Line breaks
+  t = t.replace(/\n/g, "<br>");
+
+  return t;
+}
+
+function appendMessage(role, text) {
+  const div = document.createElement("div");
+  div.className = `msg ${role}`;
+  const content = role === "ai" ? markdownToHtml(text) : escapeHtml(text).replace(/\n/g, "<br>");
+  div.innerHTML = `
+    <div class="avatar">${role === "user" ? "👤" : "✦"}</div>
+    <div class="bubble">${content}</div>
+  `;
+  chatBox.appendChild(div);
+  chatBox.scrollTop = chatBox.scrollHeight;
+  return div;
+}
+
+function appendTyping() {
+  const div = document.createElement("div");
+  div.className = "msg ai";
+  div.innerHTML = `
+    <div class="avatar">✦</div>
+    <div class="bubble">
+      <div class="typing"><span></span><span></span><span></span></div>
+    </div>
+  `;
+  chatBox.appendChild(div);
+  chatBox.scrollTop = chatBox.scrollHeight;
+  return div;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+init();
+</script>
+</body>
+</html>

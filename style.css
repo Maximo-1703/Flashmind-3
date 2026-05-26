@@ -17,7 +17,9 @@
 
 /* 1. Modifica el body para usar el color sólido */
 body { 
-    background-color: #9c9b9b; 
+    background-image:
+    linear-gradient(rgba(28, 27, 29, 0.8), rgba(28, 27, 29, 0.8)), 
+        url('../imgs/CampusSanJoaquin.png');;
     color: var(--text); 
     font-family: 'DM Sans', sans-serif; 
     margin: 0; 
