@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Flashmind — Tu plataforma de estudio inteligente con IA, apuntes y gestión de clases.">
+  <title>Flashmind — Inicio</title>
+  <link rel="icon" type="image/png" href="imgs/flashmind2.png">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- ─── SIDEBAR ─── -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-top">
+    <img src="imgs/flashmind.png" id="sidebarToggle" alt="Flashmind logo"
+         onclick="toggleSidebar()" class="sidebar-logo">
+    <nav class="sidebar-nav">
+      <!-- Inicio -->
+      <div class="nav-group">
+        <button class="nav-item" onclick="handleNavClick(event, 'inicio', 'grupo-inicio')" id="nav-inicio">
+          <span class="icon">🏠</span><span class="label">Inicio</span>
+        </button>
+        <div class="nav-subgroup" id="grupo-inicio">
+          <button class="sub-item" onclick="showSection('inicio')">Panel principal</button>
+          <button class="sub-item">Novedades</button>
+          <button class="sub-item">Actividad reciente</button>
+        </div>
+      </div>
+      <!-- Mis Clases -->
+      <div class="nav-group">
+        <button class="nav-item" onclick="handleNavClick(event, 'clases', 'grupo-clases')" id="nav-clases">
+          <span class="icon">📚</span><span class="label">Mis Clases</span>
+        </button>
+        <div class="nav-subgroup" id="grupo-clases">
+          <button class="sub-item" onclick="showSection('clases')">Ver mis apuntes</button>
+          <button class="sub-item" onclick="showSection('clases')">Subir archivo</button>
+        </div>
+      </div>
+      <!-- Flashmind IA -->
+      <div class="nav-group">
+        <button class="nav-item" onclick="window.location.href='IA.html'" id="nav-ia">
+          <span class="icon">🤖</span><span class="label">Flashmind AI</span>
+        </button>
+        <div class="nav-subgroup" id="grupo-ia">
+          <button class="sub-item" onclick="window.location.href='IA.html'">Chat IA</button>
+          <button class="sub-item" onclick="window.location.href='IA.html'">Resumir apuntes</button>
+          <button class="sub-item" onclick="window.location.href='IA.html'">Generar flashcards</button>
+          <button class="sub-item" onclick="window.location.href='IA.html'">Generar evaluaciones</button>
+        </div>
+      </div>
+    </nav>
+  </div>
+  <button class="settings-btn" onclick="toggleSettings(true)" title="Configuración">
+    ⚙️
+  </button>
+</aside>
+<!-- ─── CONTENIDO PRINCIPAL ─── -->
+<main class="content">
+  <!-- Navbar superior -->
+  <header class="navbar">
+    <div class="navbar-brand">
+      <span class="brand-text">Flash<span class="brand-accent">mind</span></span>
+    </div>
+    <div class="navbar-actions">
+      <img src="imgs/anonymous.png" class="profile-pic" id="profilePic" alt="Perfil"
+           onclick="toggleModal(true)" title="Mi cuenta">
+      <button class="auth-btn" id="loginBtn" onclick="toggleModal(true)">Iniciar Sesión</button>
+    </div>
+  </header>
+  <!-- ══ VISTA: INICIO ══ -->
+  <section id="home-view" class="dashboard">
+    <div class="welcome-bar">
+      <h1 class="welcome-title">¡Bienvenido a <span>Flashmind</span>!</h1>
+      <p class="welcome-sub">Tu plataforma de estudio inteligente</p>
+    </div>
+    <div class="card-container">
+      <!-- Tarjeta: Explora clases -->
+      <div class="main-card card-yellow" onclick="showSection('clases')" role="button" tabindex="0">
+        <div class="card-content">
+          <span class="card-icon">📚</span>
+          <div class="card-text">Explora tus clases</div>
+          <p class="card-desc">Accede a tus apuntes y archivos por materia</p>
+        </div>
+        <div class="card-glow"></div>
+      </div>
+      <!-- Tarjeta: Grupos de estudio -->
+      <div class="main-card card-red" role="button" tabindex="0">
+        <div class="card-content">
+          <span class="card-icon">👥</span>
+          <div class="card-text">Grupos de estudio</div>
+          <p class="card-desc">Estudia en equipo con tus compañeros</p>
+        </div>
+        <div class="card-glow"></div>
+      </div>
+      <!-- Tarjeta: Flashmind IA -->
+      <div class="main-card card-blue" onclick="window.location.href='ia.html'" role="button" tabindex="0">
+        <div class="card-content">
+          <span class="card-icon">🤖</span>
+          <div class="card-text">Flashmind IA</div>
+          <p class="card-desc">Tu tutor inteligente disponible 24/7</p>
+        </div>
+        <div class="card-glow"></div>
+      </div>
+    </div>
+  </section>
+  <!-- ══ VISTA: MIS CLASES ══ -->
+  <section id="clases-view" class="clases-section" style="display:none;">
+    <div class="section-header">
+      <h2>📚 Mis Clases</h2>
+      <p>Gestiona tus apuntes por asignatura</p>
+    </div>
+    <div class="clases-toolbar">
+      <select id="claseSeleccionada" onchange="cargarArchivosDeClase(this.value)" class="clase-select">
+        <option value="matematicas">📐 Matemáticas</option>
+        <option value="fisica">⚛️ Física</option>
+        <option value="quimica">🧪 Química</option>
+        <option value="historia">📜 Historia</option>
+        <option value="general">📁 General</option>
+      </select>
+      <label class="btn-upload" for="inputArchivo">
+        <i class="fa-solid fa-paperclip"></i> Subir archivo
+        <input type="file" id="inputArchivo" style="display:none;" onchange="subirArchivo()"
+               accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.ppt,.pptx,.xls,.xlsx">
+      </label>
+    </div>
+    <!-- Barra de progreso -->
+    <div id="barraProgreso" style="display:none;" class="progress-wrapper">
+      <div class="progress-bar-track">
+        <div id="progreso-bar" class="progress-bar-fill" style="width:0%"></div>
+      </div>
+      <span id="progresoTexto" class="progress-text">0%</span>
+    </div>
+    <!-- Lista de archivos -->
+    <div id="listaArchivos" class="archivos-grid">
+      <h3>Archivos subidos</h3>
+      <ul id="archivosUl" class="archivos-list"></ul>
+      <p id="sinArchivos" class="sin-archivos">No hay archivos en esta clase aún.</p>
+    </div>
+  </section>
+</main>
+<!-- ─── MODAL: AUTENTICACIÓN ─── -->
+<div id="authModal" class="modal" style="display:none;" role="dialog" aria-modal="true" aria-label="Autenticación">
+  <div class="modal-body">
+    <button class="close-btn" onclick="toggleModal(false)" aria-label="Cerrar">&times;</button>
+    <div class="modal-logo">✦</div>
+    <h2>Únete a Flashmind</h2>
+    <p class="modal-sub">Inicia sesión o crea tu cuenta</p>
+    <form id="registro-form" autocomplete="on">
+      <div class="input-group">
+        <i class="fa-solid fa-envelope"></i>
+        <input type="email" id="email" placeholder="Correo electrónico" required autocomplete="email">
+      </div>
+      <div class="input-group">
+        <i class="fa-solid fa-lock"></i>
+        <input type="password" id="password" placeholder="Contraseña" required autocomplete="current-password" minlength="6">
+      </div>
+      <button type="submit" class="btn-primary" id="btnAuthSubmit">
+        <i class="fa-solid fa-right-to-bracket"></i> Continuar
+      </button>
+    </form>
+    <p class="separator">o continúa con</p>
+    <div class="social-buttons">
+      <button class="social-btn fb" disabled title="Próximamente">
+        <i class="fa-brands fa-facebook-f"></i> Facebook
+      </button>
+      <button class="social-btn ig" onclick="window.open('https://www.instagram.com/flashmind_usm/?hl=es', '_blank')">
+        <i class="fa-brands fa-instagram"></i> Instagram
+      </button>
+    </div>
+  </div>
+</div>
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-firestore-compat.js"></script>
+
+    <script src="script.js"></script>
+</body>
+<script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-analytics.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+  const firebaseConfig = {
+    apiKey: "AIzaSyBtpuF3dRb8mRx_gx79qOYb6AX40aJvkkc",
+    authDomain: "flashmind-8c964.firebaseapp.com",
+    projectId: "flashmind-8c964",
+    storageBucket: "flashmind-8c964.firebasestorage.app",
+    messagingSenderId: "354760717460",
+    appId: "1:354760717460:web:985452a2df91b989cfb081",
+    measurementId: "G-CMX6GJH9R8"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+</script>
+</html>
