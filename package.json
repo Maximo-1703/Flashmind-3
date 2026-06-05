@@ -1,5 +1,21 @@
 {
+  "name": "flashmind-3",
+  "version": "1.0.0",
+  "description": "Flashmind — Tu Red de Estudio",
+  "type": "module",
+  "scripts": {
+    "dev":     "vite",
+    "build":   "vite build",
+    "preview": "vite preview"
+  },
   "dependencies": {
-    "firebase": "^12.14.0"
+    "firebase": "^10.14.0"
+  },
+  "devDependencies": {
+    "vite": "^8.0.16"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Maximo-1703/Flashmind-3.git"
   }
 }

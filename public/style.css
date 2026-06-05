@@ -118,7 +118,7 @@ body::before {
   border-left: 2px solid rgba(79,142,255,0.25);
   margin-left: 0;
 }
-.sidebar.expanded .nav-subgroup { /* Still hidden until toggled */ }
+
 .sub-item {
   background: none;
   border: none;
@@ -274,6 +274,7 @@ body::before {
 .clases-section {
   padding: 36px 40px 40px;
   flex: 1;
+  flex-direction: column;
 }
 .section-header { margin-bottom: 28px; }
 .section-header h2 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }

@@ -292,10 +292,6 @@
       .bubble { max-width: 84%; }
     }
   </style>
-  <!-- Firebase para cargar archivos de clases -->
-  <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-firestore-compat.js"></script>
 </head>
 <body>
 
@@ -368,54 +364,63 @@
 
 <div id="toast"></div>
 
-<script>
-// ─── Firebase ───
-const firebaseConfig = {
-  apiKey: "AIzaSyBtpuf3DRb8mRx_gx79qOYb6AX40aJvkkc",
-  authDomain: "flashmind-8c964.firebaseapp.com",
-  projectId: "flashmind-8c964",
-  storageBucket: "flashmind-8c964.firebasestorage.app",
-  messagingSenderId: "354760717460",
-  appId: "1:354760717460:web:985452a2df91b989cfb081"
-};
-if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-const db = firebase.firestore();
+<script type="module">
+// ─── Firebase (modular SDK v10 — Vite) ───
+import { initializeApp }       from 'firebase/app'
+import { getFirestore, collection, query, where, getDocs } from 'firebase/firestore'
+
+let db = null;
+try {
+  const app = initializeApp({
+    apiKey:            import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain:        import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId:         import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket:     import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId:             import.meta.env.VITE_FIREBASE_APP_ID
+  });
+  db = getFirestore(app);
+} catch(e) {
+  console.warn('Firebase no disponible:', e.message);
+}
 
 // ─── Contexto de archivos ───
 let contextoCargado = "";
 
 async function cargarContextoClase(clase) {
   const statusEl = document.getElementById("context-status");
-  statusEl.textContent = "Cargando archivos...";
   contextoCargado = "";
 
+  if (!db) {
+    if (statusEl) statusEl.textContent = "Contexto de archivos no disponible offline.";
+    return;
+  }
+
+  if (statusEl) statusEl.textContent = "Cargando archivos...";
+
   try {
-    const snapshot = await db.collection("archivos").where("clase", "==", clase).get();
+    const q = query(collection(db, "archivos"), where("clase", "==", clase));
+    const snapshot = await getDocs(q);
 
     if (snapshot.empty) {
-      statusEl.textContent = "Sin archivos en esta clase. Sube archivos en 'Explora tus clases'.";
+      if (statusEl) statusEl.textContent = "Sin archivos en esta clase.";
       return;
     }
 
     const nombresArchivos = [];
 
-    for (const doc of snapshot.docs) {
-      const data = doc.data();
+    for (const docSnap of snapshot.docs) {
+      const data = docSnap.data();
       nombresArchivos.push(data.nombre);
 
-      // Extraer texto del Base64
       try {
         const base64 = data.base64;
         const tipo = data.tipo || "";
 
         if (tipo === "application/pdf") {
-          // Extraer texto de PDF usando pdf.js
           const textoExtraido = await extraerTextoPDF(base64);
           if (textoExtraido) {
-            contextoCargado += `
-
-=== ARCHIVO: ${data.nombre} ===
-${textoExtraido}`;
+            contextoCargado += `\n\n=== ARCHIVO: ${data.nombre} ===\n${textoExtraido}`;
           }
         } else if (tipo.startsWith("text/") || tipo.includes("plain")) {
           // Archivo de texto plano
@@ -498,20 +503,11 @@ const toast = document.getElementById("toast");
 
 document.querySelector(".api-bar")?.remove();
 
-const API_KEYS = [
-  "AIzaSyBQtTO1PQMHbHdtB-1eOreq5_5f3gAc1y4",
-  "AIzaSyBWcq4BW6MQv6oxZZ6GQMnkejMht77Fwro",
-  "AIzaSyBQ1vMqRLFXoEKRhCVgfCGRqaEHlKkRvIU",
-  "AIzaSyCmXgCDWxAgGJ79DFpr4cgYZZrtHaLjVLo",
-  "AIzaSyD5ja0oD5hERPKXBVY9NRh3DMlbUoQUCZQ",
-  "AIzaSyB1OgR_E0s2wu4e24Cc3C9As_T46M4gVrs",
-  "AIzaSyBo8FX0_I4FNatLRw-7_Bz43Sd_p2EFrOk",
-  "AIzaSyC06ZZDvynezaNQZH91pTC7vh_UUFi9XJA",
-  "AIzaSyBQLloWwxam5fuEdIDL9RP27xY0E-CIYdc",
-  "AIzaSyAPMK3CpHUkYLvnn_GnjSpX7mo24tSAJtI"
-];
+// ─── Gemini API — key desde .env ───
+const API_KEYS = [import.meta.env.VITE_GEMINI_API_KEY].filter(Boolean);
+if (!API_KEYS.length) console.warn('VITE_GEMINI_API_KEY no definida en .env');
 
-const GEMINI_MODEL = "gemini-3-flash-preview";
+const GEMINI_MODEL = "gemini-2.0-flash";
 
 let history = [];
 let isLoading = false;

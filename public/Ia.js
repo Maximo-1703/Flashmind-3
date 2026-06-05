@@ -1,5 +1,5 @@
 // ─── CONFIGURACIÓN DE GEMINI API ───
-const GEMINI_API_KEY = "AIzaSyCt4lSAPH1F4hm9VabAhYPmNvEzP4-x7iw"; 
+const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY; 
 const GEMINI_MODEL = "gemini-1.5-flash"; 
 
 // Prompt Base extraído directamente de prompts/prompt.txt
