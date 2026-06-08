@@ -14,39 +14,52 @@ if (!firebase.apps.length) {
     firebase.initializeApp(firebaseConfig);
 }
 const auth = firebase.auth();
-const db = firebase.firestore(); // Base de datos lista para el de Ranking e IA
+const db = firebase.firestore(); // Base de datos lista para Ranking, IA y Archivos
 
-// 3. NAVEGACIÓN (Cambio entre Inicio e IA)
+// ==========================================
+// 3. NAVEGACIÓN PRINCIPAL
+// ==========================================
 function showSection(id) {
+    // 1. Saltos directos a otras páginas (IA y Grupos)
+    if (id === 'ia') {
+        window.location.href = 'ia.html';
+        return; 
+    }
+    if (id === 'grupos') {
+        window.location.href = 'grupos.html';
+        return;
+    }
+
+    // 2. Escondemos todas las vistas de la página actual
     const todasLasVistas = ['home-view', 'ia-view', 'clases-view', 'grupos-view'];
     todasLasVistas.forEach(vista => {
         const elemento = document.getElementById(vista);
         if (elemento) elemento.style.display = 'none';
     });
-if (id === 'ia') {
-        window.location.href = 'ia.html';
-        return; // Cortamos la función aquí
-    }
-let vistaId = '';
+
+    // 3. Determinamos qué vista encender
+    let vistaId = '';
     if (id === 'inicio' || id === 'home') vistaId = 'home-view';
     else if (id === 'clases') vistaId = 'clases-view';
-    else if (id === 'grupos') vistaId = 'grupos-view';
     else vistaId = id + '-view';
 
     const vistaActiva = document.getElementById(vistaId);
     if (vistaActiva) vistaActiva.style.display = 'flex';
 }
+
+// Función para manejar los clics del menú lateral
 function handleNavClick(event, sectionId, groupId) {
-showSection(sectionId);
-const subgroup = document.getElementById(groupId);
+    showSection(sectionId);
+    const subgroup = document.getElementById(groupId);
     if (subgroup) {
         const isVisible = subgroup.style.display === 'flex';
         subgroup.style.display = isVisible ? 'none' : 'flex';
     }
 }
 
-
-// 4. LÓGICA DEL MODAL (Cerrar con X o clic fuera)
+// ==========================================
+// 4. LÓGICA DEL MODAL (Iniciar Sesión)
+// ==========================================
 function toggleModal(show) {
     const modal = document.getElementById('authModal');
     if (modal) modal.style.display = show ? 'flex' : 'none';
@@ -59,7 +72,9 @@ window.onclick = function(event) {
     }
 }
 
-// 5. MANEJO DE USUARIOS (Login y Registro Unificado)
+// ==========================================
+// 5. MANEJO DE USUARIOS
+// ==========================================
 function manejarAuth() {
     const email = document.getElementById('email').value;
     const pass = document.getElementById('password').value;
@@ -82,7 +97,6 @@ function manejarAuth() {
                 auth.createUserWithEmailAndPassword(email, pass)
                     .then((userCredential) => {
                         alert("¡Cuenta creada y sesión iniciada!");
-                        // Guardamos al usuario en la base de datos para el de RANKING
                         db.collection("usuarios").doc(userCredential.user.uid).set({
                             correo: email,
                             puntos: 0,
@@ -97,7 +111,6 @@ function manejarAuth() {
         });
 }
 
-// Actualizar el círculo de perfil con la letra del usuario
 function actualizarPerfil(user) {
     const profileBox = document.querySelector('.profile-circle');
     if (profileBox) {
@@ -105,35 +118,7 @@ function actualizarPerfil(user) {
     }
 }
 
-// Esta función es la que tus botones están buscando
-function handleNavClick(event, sectionId, groupId) {
-    // 1. Cambia la sección visual
-    showSection(sectionId);
-    const todasLasVistas = ['home-view', 'ia-view', 'clases-view', 'grupos-view'];
-    todasLasVistas.forEach(vista => {
-        const elemento = document.getElementById(vista);
-        if (elemento) {
-            elemento.style.display = 'none';
-        }
-    });
-
-    let vistaId = '';
-    if (id === 'inicio' || id === 'home') vistaId = 'home-view';
-    else if (id === 'ia') vistaId = 'ia-view';
-    else if (id === 'clases') vistaId = 'clases-view';
-    else if (id === 'grupos') vistaId = 'grupos-view';
-    else vistaId = id + '-view';
-
-    
-    // 2. Lógica para abrir/cerrar subgrupos (opcional)
-    const subgroup = document.getElementById(groupId);
-    if (subgroup) {
-        const isVisible = subgroup.style.display === 'flex';
-        subgroup.style.display = isVisible ? 'none' : 'flex';
-    }
-}
-
-// También añade esta por si acaso, ya que la imagen muestra que la usas en el logo
+// Función para expandir/contraer el menú lateral
 function toggleSidebar() {
     const sidebar = document.querySelector('.sidebar');
     if (sidebar) {
@@ -141,16 +126,30 @@ function toggleSidebar() {
     }
 }
 
-// 6. ESCUCHADOR DE ESTADO (Mantiene la sesión activa)
+// ==========================================
+// 6. ESCUCHADORES DE ESTADO
+// ==========================================
+// Mantiene la sesión activa
 auth.onAuthStateChanged((user) => {
     if (user) {
         console.log("Usuario conectado:", user.email);
         actualizarPerfil(user);
-        // Aquí el de NOTIFICACIONES puede activar sus permisos
     } else {
         console.log("No hay usuario");
     }
-});function subirArchivo() {
+});
+
+// Seguro Anti-Páginas en Blanco (Para cuando presionan "Atrás")
+window.addEventListener('pageshow', function(event) {
+    if (event.persisted) {
+        showSection('inicio');
+    }
+});
+
+// ==========================================
+// 7. GESTIÓN DE ARCHIVOS
+// ==========================================
+function subirArchivo() {
     const inputArchivo = document.getElementById('inputArchivo');
     const archivo = inputArchivo ? inputArchivo.files[0] : null;
     const claseElemento = document.getElementById('claseSeleccionada');
@@ -180,7 +179,6 @@ auth.onAuthStateChanged((user) => {
         .then(() => {
             inputArchivo.value = '';
             alert('✅ Archivo subido correctamente');
-            // Aquí puedes llamar a cargarArchivosDeClase(clase) después
         })
         .catch((err) => {
             alert('Error al guardar el archivo: ' + err.message);
@@ -188,4 +186,47 @@ auth.onAuthStateChanged((user) => {
     };
 
     reader.readAsDataURL(archivo);
+}
+
+//buscar amigos
+function buscarAmigo() {
+
+    const inputVal = document.getElementById('buscarIdInput').value.trim();
+    const cajaResultado = document.getElementById('resultadoBusqueda');
+    if (!inputVal) {
+        alert("Por favor ingresa un correo para buscar.");
+        return;
+    }
+    cajaResultado.style.display = 'block';
+    cajaResultado.innerHTML = '<p style="color: white;">Buscando en la base de datos...</p>';
+
+
+    db.collection('usuarios').where('correo', '==', inputVal).get()
+        .then((querySnapshot) => {
+            
+            if (querySnapshot.empty) {
+                cajaResultado.innerHTML = `
+                    <div style="background: rgba(200, 75, 75, 0.2); border: 1px solid var(--red-usm); padding: 15px; border-radius: 12px; color: white;">
+                        ❌ Usuario no encontrado. Revisa que el correo esté bien escrito.
+                    </div>`;
+                return;
+            }
+
+            querySnapshot.forEach((doc) => {
+                const datosAmigo = doc.data();
+                cajaResultado.innerHTML = `
+                    <div style="background: rgba(0, 151, 178, 0.15); border: 1px solid var(--blue-ia); padding: 20px; border-radius: 15px; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h4 style="margin: 0; color: white; font-size: 18px;">✅ Estudiante Encontrado</h4>
+                            <p style="margin: 5px 0 0 0; color: #b5aeb6;">${datosAmigo.correo}</p>
+                        </div>
+                        <button class="action-btn blue-text" style="width: auto; padding: 10px 20px;" onclick="alert('¡Próximo paso: Crear el grupo con este usuario!')">Invitar a un grupo</button>
+                    </div>
+                `;
+            });
+        })
+        .catch((error) => {
+            console.error("Error al buscar:", error);
+            cajaResultado.innerHTML = '<p style="color: var(--red-usm);">Error al buscar. Revisa tu conexión.</p>';
+        });
 }
